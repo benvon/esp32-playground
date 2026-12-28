@@ -84,3 +84,5 @@ ENV IDF_TOOLS_PATH=/opt/espressif
 COPY --from=esp32-dev --chown=developer:developer /opt/esp-idf /opt/esp-idf
 COPY --from=esp32-dev --chown=developer:developer /opt/espressif /opt/espressif
 COPY --from=esp32-dev --chown=developer:developer /home/developer/.bashrc /home/developer/.bashrc
+
+QA_ENFORCEMENT_PROBE intentional Dockerfile parse failure
