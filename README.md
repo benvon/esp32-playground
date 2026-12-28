@@ -14,8 +14,8 @@ This repository provides a pre-configured development environment for:
 
 Before you begin, ensure you have:
 - Git
-- CMake (3.13+)
-- Python 3.8+
+- CMake 3.22+ for ESP-IDF or 3.13+ for Pico SDK
+- Python 3.11+ for ESP-IDF
 - A C/C++ compiler toolchain
 - VS Code (recommended)
 

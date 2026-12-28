@@ -140,7 +140,7 @@ Changes in the container are reflected on your host and vice versa.
 
 ## Persistent Storage
 
-ESP-IDF tools are stored in a named volume `esp-idf-tools` to avoid re-downloading on each build.
+ESP-IDF tools ship in the image under `/opt/espressif`. Docker can reuse their build layers. Compose no longer mounts the old `esp-idf-tools` volume because that mount can mask the tools in a rebuilt image. The project bind mounts remain the place to keep source and build outputs.
 
 ## Stopping Containers
 
@@ -152,9 +152,6 @@ docker-compose stop dev
 
 # Stop all containers
 docker-compose down
-
-# Stop and remove volumes
-docker-compose down -v
 ```
 
 ## Troubleshooting
@@ -226,24 +223,10 @@ Install the "Remote - Containers" extension and open the folder in a container f
 
 ## Updating Toolchains
 
-### Update ESP-IDF
-```bash
-docker-compose exec esp32 bash
-cd $IDF_PATH
-git pull
-git submodule update --init --recursive
-./install.sh esp32
-```
+The development image includes ESP-IDF 6.1.1, Pico SDK 2.2.0, and Arm GNU Toolchain 14.3.Rel1. It uses Wolfi packages for the host build environment and the checksum-pinned upstream Arm and DFU downloads.
 
-### Update Pico SDK
-```bash
-docker-compose exec pico bash
-cd $PICO_SDK_PATH
-git pull
-git submodule update --init
-```
+Update versions and corresponding checksums in the Dockerfile and rebuild the image. CI compiles an ESP32 example and a Pico fixture from the built image and scans the full image at HIGH and CRITICAL severity. The image includes the ESP-IDF and Pico SDK Mbed TLS libraries and omits their upstream test-key fixture directories. The ESP-IDF install targets the original ESP32, so the image leaves out OpenThread's sources and test credentials. Use a separate full SDK checkout when developing for Thread-capable chips. The image pins the patched Python `cryptography` version from Espressif's 6.2 constraints and uses the 6.1 constraints for the other packages. ESP-IDF's own dependency check runs when the environment is activated. The development image retains Wolfi's packaged pip and omits the redundant installer copy.
 
-Then rebuild the Docker image:
 ```bash
-docker-compose build --no-cache
+docker compose build
 ```

@@ -1,0 +1,104 @@
+name: QA
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Build, test, and scan the development image
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the combined development image
+        run: docker build --target combined --tag esp32-playground:qa .
+      - name: Compile ESP32 and Pico firmware fixtures
+        run: |
+          docker run --rm -i --network none --cap-drop ALL --security-opt no-new-privileges \
+            esp32-playground:qa bash -se <<'BASH'
+          test "$(id -u)" -ne 0
+          dfu-util --version
+          source "$IDF_PATH/export.sh"
+          cp -a "$IDF_PATH/examples/get-started/hello_world" /tmp/esp32-qa
+          idf.py -C /tmp/esp32-qa -D IDF_TARGET=esp32 build
+          test -s /tmp/esp32-qa/build/hello_world.elf
+
+          mkdir /tmp/pico-qa
+          cat > /tmp/pico-qa/CMakeLists.txt <<'CMAKE'
+          cmake_minimum_required(VERSION 3.13)
+          include("$ENV{PICO_SDK_PATH}/pico_sdk_init.cmake")
+          project(pico_qa C CXX ASM)
+          pico_sdk_init()
+          add_executable(pico_qa main.c)
+          target_link_libraries(pico_qa PRIVATE pico_stdlib)
+          CMAKE
+          cat > /tmp/pico-qa/main.c <<'C'
+          #include "pico/stdlib.h"
+
+          int main(void) {
+              stdio_init_all();
+              return 0;
+          }
+          C
+          cmake -S /tmp/pico-qa -B /tmp/pico-qa/build -G Ninja -DPICO_BOARD=pico -DPICO_NO_PICOTOOL=1
+          cmake --build /tmp/pico-qa/build
+          test -s /tmp/pico-qa/build/pico_qa.elf
+          BASH
+      - name: Scan the combined development image
+        id: image-scan
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: image
+          image-ref: esp32-playground:qa
+          scanners: vuln,secret
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+          format: json
+          output: ${{ runner.temp }}/esp32-image-scan.json
+      - name: Summarize image scan findings
+        if: ${{ !cancelled() && steps.image-scan.outcome != 'skipped' }}
+        env:
+          REPORT: ${{ runner.temp }}/esp32-image-scan.json
+        run: |
+          if [[ -s "$REPORT" ]]; then
+            jq '{
+              vulnerabilities: ([.Results[]?.Vulnerabilities[]?] | group_by(.PkgName) |
+                map({package: .[0].PkgName, findings: length})),
+              secretFindings: ([.Results[]?.Secrets[]?] | length)
+            }' "$REPORT"
+          fi
+
+  security:
+    name: Security scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,misconfig,secret
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+
+  mandatory-qa:
+    name: mandatory-qa
+    needs: [validate, security]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require all QA jobs to succeed
+        env:
+          QA_RESULTS: ${{ toJSON(needs) }}
+        run: jq -e 'length == 2 and all(.[]; .result == "success")' <<< "$QA_RESULTS"
