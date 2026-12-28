@@ -24,6 +24,7 @@ jobs:
           docker run --rm -i --network none --cap-drop ALL --security-opt no-new-privileges \
             esp32-playground:qa bash -se <<'BASH'
           test "$(id -u)" -ne 0
+          dfu-util --version
           source "$IDF_PATH/export.sh"
           cp -a "$IDF_PATH/examples/get-started/hello_world" /tmp/esp32-qa
           idf.py -C /tmp/esp32-qa -D IDF_TARGET=esp32 build

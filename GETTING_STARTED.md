@@ -16,11 +16,11 @@ Pick one of the following approaches:
 
 ### For ESP32 Development
 
-- [ ] Install prerequisites (Python 3.8+, Git, CMake, etc.)
+- [ ] Install prerequisites (Python 3.11+, Git, CMake, etc.)
   - Ubuntu/Debian: `sudo apt-get install git wget flex bison gperf python3 python3-pip python3-venv cmake ninja-build ccache libffi-dev libssl-dev dfu-util libusb-1.0-0`
   - macOS: `brew install cmake ninja dfu-util`
-- [ ] Clone ESP-IDF: `git clone --recursive https://github.com/espressif/esp-idf.git ~/esp/esp-idf`
-- [ ] Checkout stable version: `cd ~/esp/esp-idf && git checkout v5.1.2`
+- [ ] Clone ESP-IDF: `git clone --branch v6.1.1 --recurse-submodules https://github.com/espressif/esp-idf.git ~/esp/esp-idf`
+- [ ] Enter the SDK directory: `cd ~/esp/esp-idf`
 - [ ] Install ESP-IDF tools: `./install.sh esp32`
 - [ ] Source environment: `. ~/esp/esp-idf/export.sh`
 - [ ] Add alias to shell config: `alias get_idf='. ~/esp/esp-idf/export.sh'`

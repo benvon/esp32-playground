@@ -4,7 +4,7 @@ This guide will help you set up your development environment for ESP32 microcont
 
 ## Prerequisites
 
-- Python 3.8 or higher
+- Python 3.11 or higher
 - Git
 - CMake (3.16 or higher)
 - Ninja build system
@@ -27,9 +27,8 @@ This guide will help you set up your development environment for ESP32 microcont
    ```bash
    mkdir -p ~/esp
    cd ~/esp
-   git clone --recursive https://github.com/espressif/esp-idf.git
+   git clone --branch v6.1.1 --recurse-submodules https://github.com/espressif/esp-idf.git
    cd esp-idf
-   git checkout v5.1.2  # or latest stable version
    ./install.sh esp32
    ```
 
