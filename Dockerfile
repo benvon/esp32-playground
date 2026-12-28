@@ -1,12 +1,13 @@
 # Multi-stage Dockerfile for ESP32 and Raspberry Pi Pico development
 
-FROM ubuntu:22.04 as base
+FROM ubuntu:22.04 AS base
 
 # Avoid interactive prompts during build
 ENV DEBIAN_FRONTEND=noninteractive
 
 # Install common dependencies
-RUN apt-get update && apt-get install -y \
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
     git \
     wget \
     curl \
@@ -26,13 +27,16 @@ RUN apt-get update && apt-get install -y \
     build-essential \
     && rm -rf /var/lib/apt/lists/*
 
+RUN useradd --create-home --uid 1000 --shell /bin/bash --groups dialout developer \
+    && install -d -o developer -g developer /workspace /opt/esp-idf /opt/espressif /opt/pico-sdk
+
 # ============================================
 # ESP32 Development Stage
 # ============================================
-FROM base as esp32-dev
+FROM base AS esp32-dev
 
 # Install ESP-IDF prerequisites
-RUN apt-get update && apt-get install -y \
+RUN apt-get update && apt-get install -y --no-install-recommends \
     gcc-arm-none-eabi \
     && rm -rf /var/lib/apt/lists/*
 
@@ -40,13 +44,15 @@ RUN apt-get update && apt-get install -y \
 ENV IDF_PATH=/opt/esp-idf
 ENV IDF_TOOLS_PATH=/opt/espressif
 
-RUN git clone --recursive https://github.com/espressif/esp-idf.git ${IDF_PATH} && \
-    cd ${IDF_PATH} && \
-    git checkout v5.1.2 && \
+USER developer
+
+RUN git clone --depth 1 --branch v5.1.2 --recurse-submodules --shallow-submodules \
+      https://github.com/espressif/esp-idf.git "${IDF_PATH}" && \
+    cd "${IDF_PATH}" && \
     ./install.sh esp32
 
 # Set up environment
-RUN echo "source ${IDF_PATH}/export.sh" >> /root/.bashrc
+RUN echo "source ${IDF_PATH}/export.sh" >> /home/developer/.bashrc
 
 WORKDIR /workspace
 
@@ -55,10 +61,10 @@ CMD ["/bin/bash"]
 # ============================================
 # Raspberry Pi Pico Development Stage
 # ============================================
-FROM base as pico-dev
+FROM base AS pico-dev
 
 # Install Pico SDK prerequisites
-RUN apt-get update && apt-get install -y \
+RUN apt-get update && apt-get install -y --no-install-recommends \
     gcc-arm-none-eabi \
     libnewlib-arm-none-eabi \
     libstdc++-arm-none-eabi-newlib \
@@ -67,12 +73,13 @@ RUN apt-get update && apt-get install -y \
 # Set up Pico SDK
 ENV PICO_SDK_PATH=/opt/pico-sdk
 
-RUN git clone https://github.com/raspberrypi/pico-sdk.git ${PICO_SDK_PATH} && \
-    cd ${PICO_SDK_PATH} && \
-    git submodule update --init
+USER developer
+
+RUN git clone --depth 1 --branch 2.2.0 --recurse-submodules --shallow-submodules \
+      https://github.com/raspberrypi/pico-sdk.git "${PICO_SDK_PATH}"
 
 # Set up environment
-RUN echo "export PICO_SDK_PATH=${PICO_SDK_PATH}" >> /root/.bashrc
+RUN echo "export PICO_SDK_PATH=${PICO_SDK_PATH}" >> /home/developer/.bashrc
 
 WORKDIR /workspace
 
@@ -81,10 +88,10 @@ CMD ["/bin/bash"]
 # ============================================
 # Combined Development Environment (default)
 # ============================================
-FROM base as combined
+FROM base AS combined
 
 # Install all prerequisites
-RUN apt-get update && apt-get install -y \
+RUN apt-get update && apt-get install -y --no-install-recommends \
     gcc-arm-none-eabi \
     libnewlib-arm-none-eabi \
     libstdc++-arm-none-eabi-newlib \
@@ -94,21 +101,22 @@ RUN apt-get update && apt-get install -y \
 ENV IDF_PATH=/opt/esp-idf
 ENV IDF_TOOLS_PATH=/opt/espressif
 
-RUN git clone --recursive https://github.com/espressif/esp-idf.git ${IDF_PATH} && \
-    cd ${IDF_PATH} && \
-    git checkout v5.1.2 && \
+USER developer
+
+RUN git clone --depth 1 --branch v5.1.2 --recurse-submodules --shallow-submodules \
+      https://github.com/espressif/esp-idf.git "${IDF_PATH}" && \
+    cd "${IDF_PATH}" && \
     ./install.sh esp32
 
 # Set up Pico SDK
 ENV PICO_SDK_PATH=/opt/pico-sdk
 
-RUN git clone https://github.com/raspberrypi/pico-sdk.git ${PICO_SDK_PATH} && \
-    cd ${PICO_SDK_PATH} && \
-    git submodule update --init
+RUN git clone --depth 1 --branch 2.2.0 --recurse-submodules --shallow-submodules \
+      https://github.com/raspberrypi/pico-sdk.git "${PICO_SDK_PATH}"
 
 # Set up environment
-RUN echo "source ${IDF_PATH}/export.sh" >> /root/.bashrc && \
-    echo "export PICO_SDK_PATH=${PICO_SDK_PATH}" >> /root/.bashrc
+RUN echo "source ${IDF_PATH}/export.sh" >> /home/developer/.bashrc && \
+    echo "export PICO_SDK_PATH=${PICO_SDK_PATH}" >> /home/developer/.bashrc
 
 WORKDIR /workspace
 

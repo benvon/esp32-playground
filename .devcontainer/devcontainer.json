@@ -22,7 +22,7 @@
     }
   },
   
-  "remoteUser": "root",
+  "remoteUser": "developer",
   "postCreateCommand": "echo 'Development environment ready!'",
   
   "mounts": [
