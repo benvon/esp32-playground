@@ -51,6 +51,7 @@ jobs:
           test -s /tmp/pico-qa/build/pico_qa.elf
           BASH
       - name: Scan the combined development image
+        id: image-scan
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: image
@@ -58,6 +59,20 @@ jobs:
           scanners: vuln,secret
           severity: HIGH,CRITICAL
           exit-code: '1'
+          format: json
+          output: ${{ runner.temp }}/esp32-image-scan.json
+      - name: Summarize image scan findings
+        if: ${{ !cancelled() && steps.image-scan.outcome != 'skipped' }}
+        env:
+          REPORT: ${{ runner.temp }}/esp32-image-scan.json
+        run: |
+          if [[ -s "$REPORT" ]]; then
+            jq '{
+              vulnerabilities: ([.Results[]?.Vulnerabilities[]?] | group_by(.PkgName) |
+                map({package: .[0].PkgName, findings: length})),
+              secretFindings: ([.Results[]?.Secrets[]?] | length)
+            }' "$REPORT"
+          fi
 
   security:
     name: Security scan
