@@ -2,7 +2,7 @@ FROM cgr.dev/chainguard/wolfi-base@sha256:0832f44406b8c9adac5783a829e2cae1daa7a7
 
 RUN apk add --no-cache --upgrade \
       bash bison build-base ca-certificates ccache cmake curl flex git gperf \
-      libffi-dev libusb-dev ncurses ninja-build openssl-dev pkgconf \
+      libffi-dev libudev libusb-dev ncurses ninja-build openssl-dev pkgconf \
       python3-as-3.13 py3.13-pip shadow wget xz
 
 # Wolfi does not package dfu-util. Build the same upstream release used by the old image.
