@@ -6,7 +6,7 @@ This guide will help you set up your development environment for ESP32 microcont
 
 - Python 3.11 or higher
 - Git
-- CMake (3.16 or higher)
+- CMake (3.22 or higher)
 - Ninja build system
 - A C/C++ compiler (GCC on Linux/macOS, MSVC on Windows)
 

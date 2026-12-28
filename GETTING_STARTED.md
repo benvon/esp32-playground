@@ -16,7 +16,7 @@ Pick one of the following approaches:
 
 ### For ESP32 Development
 
-- [ ] Install prerequisites (Python 3.11+, Git, CMake, etc.)
+- [ ] Install prerequisites (Python 3.11+, Git, CMake 3.22+, etc.)
   - Ubuntu/Debian: `sudo apt-get install git wget flex bison gperf python3 python3-pip python3-venv cmake ninja-build ccache libffi-dev libssl-dev dfu-util libusb-1.0-0`
   - macOS: `brew install cmake ninja dfu-util`
 - [ ] Clone ESP-IDF: `git clone --branch v6.1.1 --recurse-submodules https://github.com/espressif/esp-idf.git ~/esp/esp-idf`
